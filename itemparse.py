@@ -65,6 +65,7 @@ def readItem(bytes):
   evolveLevel = 0
   evolveMaxLevel = 0
   cashLoot = 0
+  loreEquip = 0
 
   readUInt8(bytes)                    # quantity
   readBytes(bytes, 50)                # unknown
@@ -123,8 +124,10 @@ def readItem(bytes):
   slotTypes = readUInt32(bytes)      # slots
   data.append(slotTypes)
 
-  for misc in ['sell price', 'icon id']:
-    data.append(readUInt32(bytes))
+  itemPrice = readUInt32(bytes)
+  data.append(itemPrice)
+
+  data.append(readUInt32(bytes))     # icon id
 
   for misc in ['benefit flag?', 'used in tradeskills']:
     data.append(readInt8(bytes))
@@ -314,36 +317,54 @@ def readItem(bytes):
     for misc in ['noground', 'UNKNOWN 45', 'marketplace', 'freestorage']:
       data.append(readInt8(bytes))
 
-    data.append(readUInt8(bytes))        # UNKNOWN 46
-    data.append(readUInt32(bytes))       # UNKNOWN 47
-    data.append(readUInt32(bytes))       # UNKNOWN 48
+    unknown46 = readUInt8(bytes)
+    data.append(unknown46)        # UNKNOWN 46
+    unknown47 = readUInt32(bytes)
+    data.append(unknown47)        # UNKNOWN 47
+    unknown48 = readUInt32(bytes)
+    data.append(unknown48)        # UNKNOWN 48
 
     if itemType == 67:
       data.append(0)                      # no luck
       data.append(0)                      # no luck
-      data.append(readInt32(bytes))       # lore equipped
+      loreEquip = readInt32(bytes)        # lore equipped
+      data.append(loreEquip)
     else:
       minLuck = readInt32(bytes)
       maxLuck = readInt32(bytes)
       if minLuck > 0:
         data.append(minLuck)               # min luck
         data.append(maxLuck)               # max luck
-        data.append(readInt32(bytes))      # lore equipped
+        loreEquip = readInt32(bytes)       # lore equipped
+        data.append(loreEquip)
       elif maxLuck != 0:
         data.append(0)                     # no luck
         data.append(0)                     # no luck
-        data.append(maxLuck)               # lore equipped
+        data.append(maxLuck)               # max luck
       else:
-        if slotTypes == 0:
+        if slotTypes == 0 and itemPrice > 0:
             data.append(0)                      # no luck
             data.append(0)                      # no luck
             cashLoot = readInt32(bytes)         # cash loot
             data.append(0)
         else:
-            data.append(0)                     # no luck
-            data.append(0)                     # no luck
-            data.append(readInt32(bytes))      # lore equipped
+            if unknown47 > 1000000:
+              readBytes(bytes, 1)
+              data.append(0)
+              data.append(0)
+              convertToId = readInt32(bytes)      # convert ID
+              data.append(0)
+            else:
+              data.append(0)                     # no luck
+              data.append(0)                     # no luck
+              loreEquip = readInt32(bytes)       # lore equipped
+              data.append(loreEquip)
 
+  if convertToId == 0:
+    readBytes(bytes, 1)
+    convertToId = readInt32(bytes)
+    convertToName = readString(bytes, convertToId)
+  
   # add cash loot
   data.append(cashLoot)
 
